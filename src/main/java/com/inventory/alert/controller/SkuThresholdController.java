@@ -1,7 +1,10 @@
 package com.inventory.alert.controller;
 
 import com.inventory.alert.dto.SkuThresholdRequest;
+import com.inventory.alert.entity.Inventory;
 import com.inventory.alert.entity.SkuThreshold;
+import com.inventory.alert.service.InventoryAlertService;
+import com.inventory.alert.service.InventoryService;
 import com.inventory.alert.service.SkuThresholdService;
 import com.inventory.alert.service.SkuService;
 import com.inventory.alert.service.WarehouseService;
@@ -23,6 +26,12 @@ public class SkuThresholdController {
 
     @Autowired
     private SkuService skuService;
+
+    @Autowired
+    private InventoryService inventoryService;
+
+    @Autowired
+    private InventoryAlertService inventoryAlertService;
 
     @GetMapping
     public List<SkuThreshold> findAll() {
@@ -84,7 +93,12 @@ public class SkuThresholdController {
         threshold.setMinThreshold(request.getMinThreshold());
         threshold.setLeadTimeDays(request.getLeadTimeDays());
 
-        return ResponseEntity.ok(skuThresholdService.save(threshold));
+        threshold = skuThresholdService.save(threshold);
+
+        inventoryService.findByWarehouseIdAndSkuId(request.getWarehouseId(), request.getSkuId())
+                .ifPresent(inv -> inventoryAlertService.checkAlertState(inv.getWarehouseId(), inv.getSkuId(), inv.getQuantity()));
+
+        return ResponseEntity.ok(threshold);
     }
 
     @PutMapping("/{id}")
@@ -103,7 +117,13 @@ public class SkuThresholdController {
                         }
                         threshold.setLeadTimeDays(request.getLeadTimeDays());
                     }
-                    return ResponseEntity.ok(skuThresholdService.save(threshold));
+
+                    SkuThreshold saved = skuThresholdService.save(threshold);
+
+                    inventoryService.findByWarehouseIdAndSkuId(saved.getWarehouseId(), saved.getSkuId())
+                            .ifPresent(inv -> inventoryAlertService.checkAlertState(inv.getWarehouseId(), inv.getSkuId(), inv.getQuantity()));
+
+                    return ResponseEntity.ok(saved);
                 })
                 .orElse(ResponseEntity.notFound().build());
     }

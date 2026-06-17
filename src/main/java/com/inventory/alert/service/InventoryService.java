@@ -1,7 +1,6 @@
 package com.inventory.alert.service;
 
 import com.inventory.alert.entity.Inventory;
-import com.inventory.alert.entity.InventoryAlert;
 import com.inventory.alert.entity.StockTransaction;
 import com.inventory.alert.repository.InventoryRepository;
 import com.inventory.alert.repository.StockTransactionRepository;
@@ -69,7 +68,7 @@ public class InventoryService {
         transaction.setQuantity(quantity);
         stockTransactionRepository.save(transaction);
 
-        inventoryAlertService.checkAndResolveAlert(warehouseId, skuId, inventory.getQuantity());
+        inventoryAlertService.checkAlertState(warehouseId, skuId, inventory.getQuantity());
 
         return inventory;
     }
@@ -97,7 +96,7 @@ public class InventoryService {
         transaction.setQuantity(quantity);
         stockTransactionRepository.save(transaction);
 
-        inventoryAlertService.checkAndCreateAlert(warehouseId, skuId, inventory.getQuantity());
+        inventoryAlertService.checkAlertState(warehouseId, skuId, inventory.getQuantity());
 
         return inventory;
     }

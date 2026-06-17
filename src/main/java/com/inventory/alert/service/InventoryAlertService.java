@@ -76,20 +76,33 @@ public class InventoryAlertService {
     }
 
     @Transactional
-    public void checkAndCreateAlert(Long warehouseId, Long skuId, Integer currentQuantity) {
+    public void checkAlertState(Long warehouseId, Long skuId, Integer currentQuantity) {
         Optional<SkuThreshold> thresholdOpt = skuThresholdService.findByWarehouseIdAndSkuId(warehouseId, skuId);
         if (thresholdOpt.isEmpty()) {
             return;
         }
 
         SkuThreshold threshold = thresholdOpt.get();
+        Optional<InventoryAlert> existingAlert = inventoryAlertRepository.findByWarehouseIdAndSkuIdAndResolvedFalse(warehouseId, skuId);
 
         if (currentQuantity >= threshold.getMinThreshold()) {
+            if (existingAlert.isPresent()) {
+                InventoryAlert alert = existingAlert.get();
+                alert.setResolved(true);
+                alert.setResolvedAt(LocalDateTime.now());
+                inventoryAlertRepository.save(alert);
+            }
             return;
         }
 
-        Optional<InventoryAlert> existingAlert = inventoryAlertRepository.findByWarehouseIdAndSkuIdAndResolvedFalse(warehouseId, skuId);
+        BigDecimal suggestedReplenishment = calculateSuggestedReplenishment(warehouseId, skuId, threshold);
+
         if (existingAlert.isPresent()) {
+            InventoryAlert alert = existingAlert.get();
+            alert.setCurrentQuantity(currentQuantity);
+            alert.setThreshold(threshold.getMinThreshold());
+            alert.setSuggestedReplenishment(suggestedReplenishment);
+            inventoryAlertRepository.save(alert);
             return;
         }
 
@@ -97,8 +110,6 @@ public class InventoryAlertService {
                 .orElseThrow(() -> new IllegalArgumentException("仓库不存在"));
         Sku sku = skuService.findById(skuId)
                 .orElseThrow(() -> new IllegalArgumentException("SKU不存在"));
-
-        BigDecimal suggestedReplenishment = calculateSuggestedReplenishment(warehouseId, skuId, threshold);
 
         InventoryAlert alert = new InventoryAlert();
         alert.setWarehouseId(warehouseId);
@@ -113,28 +124,6 @@ public class InventoryAlertService {
         alert = inventoryAlertRepository.save(alert);
 
         webhookNotificationService.sendAlertNotification(alert);
-    }
-
-    @Transactional
-    public void checkAndResolveAlert(Long warehouseId, Long skuId, Integer currentQuantity) {
-        Optional<SkuThreshold> thresholdOpt = skuThresholdService.findByWarehouseIdAndSkuId(warehouseId, skuId);
-        if (thresholdOpt.isEmpty()) {
-            return;
-        }
-
-        SkuThreshold threshold = thresholdOpt.get();
-
-        if (currentQuantity < threshold.getMinThreshold()) {
-            return;
-        }
-
-        Optional<InventoryAlert> alertOpt = inventoryAlertRepository.findByWarehouseIdAndSkuIdAndResolvedFalse(warehouseId, skuId);
-        if (alertOpt.isPresent()) {
-            InventoryAlert alert = alertOpt.get();
-            alert.setResolved(true);
-            alert.setResolvedAt(LocalDateTime.now());
-            inventoryAlertRepository.save(alert);
-        }
     }
 
     private BigDecimal calculateSuggestedReplenishment(Long warehouseId, Long skuId, SkuThreshold threshold) {
