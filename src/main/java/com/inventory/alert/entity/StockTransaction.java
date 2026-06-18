@@ -33,6 +33,6 @@ public class StockTransaction {
     private LocalDateTime createdAt;
 
     public enum TransactionType {
-        IN, OUT
+        IN, OUT, TRANSFER_OUT, TRANSFER_IN
     }
 }

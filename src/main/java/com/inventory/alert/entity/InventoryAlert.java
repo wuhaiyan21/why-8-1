@@ -44,6 +44,10 @@ public class InventoryAlert {
     @Column(name = "resolved_at")
     private LocalDateTime resolvedAt;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private AlertSeverity severity;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

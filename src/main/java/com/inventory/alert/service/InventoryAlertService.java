@@ -1,5 +1,6 @@
 package com.inventory.alert.service;
 
+import com.inventory.alert.entity.AlertSeverity;
 import com.inventory.alert.entity.InventoryAlert;
 import com.inventory.alert.entity.Sku;
 import com.inventory.alert.entity.SkuThreshold;
@@ -10,6 +11,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -75,6 +79,12 @@ public class InventoryAlertService {
         return countMap;
     }
 
+    public Page<InventoryAlert> findResolvedAlerts(Long warehouseId, String skuCode,
+                                                   LocalDateTime startTime, LocalDateTime endTime,
+                                                   Pageable pageable) {
+        return inventoryAlertRepository.findResolvedAlerts(warehouseId, skuCode, startTime, endTime, pageable);
+    }
+
     @Transactional
     public void checkAlertState(Long warehouseId, Long skuId, Integer currentQuantity) {
         Optional<SkuThreshold> thresholdOpt = skuThresholdService.findByWarehouseIdAndSkuId(warehouseId, skuId);
@@ -97,11 +107,14 @@ public class InventoryAlertService {
 
         BigDecimal suggestedReplenishment = calculateSuggestedReplenishment(warehouseId, skuId, threshold);
 
+        AlertSeverity severity = calculateSeverity(currentQuantity, threshold.getMinThreshold());
+
         if (existingAlert.isPresent()) {
             InventoryAlert alert = existingAlert.get();
             alert.setCurrentQuantity(currentQuantity);
             alert.setThreshold(threshold.getMinThreshold());
             alert.setSuggestedReplenishment(suggestedReplenishment);
+            alert.setSeverity(severity);
             inventoryAlertRepository.save(alert);
             return;
         }
@@ -120,6 +133,7 @@ public class InventoryAlertService {
         alert.setThreshold(threshold.getMinThreshold());
         alert.setSuggestedReplenishment(suggestedReplenishment);
         alert.setResolved(false);
+        alert.setSeverity(severity);
 
         alert = inventoryAlertRepository.save(alert);
 
@@ -139,6 +153,15 @@ public class InventoryAlertService {
         BigDecimal safetyStock = leadTimeDemand.multiply(BigDecimal.valueOf(safetyStockFactor));
 
         return leadTimeDemand.add(safetyStock).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private AlertSeverity calculateSeverity(Integer currentQuantity, Integer threshold) {
+        double halfThreshold = threshold / 2.0;
+        if (currentQuantity < halfThreshold) {
+            return AlertSeverity.URGENT;
+        } else {
+            return AlertSeverity.NORMAL;
+        }
     }
 
     @Transactional

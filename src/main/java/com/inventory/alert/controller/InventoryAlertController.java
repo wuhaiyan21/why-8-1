@@ -6,9 +6,14 @@ import com.inventory.alert.entity.Warehouse;
 import com.inventory.alert.service.InventoryAlertService;
 import com.inventory.alert.service.WarehouseService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -62,6 +67,19 @@ public class InventoryAlertController {
         }
 
         return result;
+    }
+
+    @GetMapping("/resolved")
+    public ResponseEntity<Page<InventoryAlert>> findResolvedAlerts(
+            @RequestParam(required = false) Long warehouseId,
+            @RequestParam(required = false) String skuCode,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime startTime,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime endTime,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        Page<InventoryAlert> result = inventoryAlertService.findResolvedAlerts(warehouseId, skuCode, startTime, endTime, pageable);
+        return ResponseEntity.ok(result);
     }
 
     @PutMapping("/{id}/resolve")

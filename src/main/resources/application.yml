@@ -18,3 +18,4 @@ spring:
 
 inventory:
   safety-stock-factor: 1.5
+  daily-summary-cron: "0 0 9 * * ?"
