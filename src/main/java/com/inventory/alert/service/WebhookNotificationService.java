@@ -44,6 +44,7 @@ public class WebhookNotificationService {
                 payload.put("threshold", alert.getThreshold());
                 payload.put("suggestedReplenishment", alert.getSuggestedReplenishment());
                 payload.put("severity", alert.getSeverity());
+                payload.put("severityDesc", alert.getSeverityDesc());
                 payload.put("createdAt", alert.getCreatedAt());
 
                 restTemplate.postForEntity(webhook.getUrl(), payload, String.class);

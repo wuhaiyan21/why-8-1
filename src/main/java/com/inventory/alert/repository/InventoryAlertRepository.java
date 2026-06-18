@@ -31,7 +31,7 @@ public interface InventoryAlertRepository extends JpaRepository<InventoryAlert, 
 
     @Query("SELECT a FROM InventoryAlert a WHERE a.resolved = true " +
            "AND (:warehouseId IS NULL OR a.warehouseId = :warehouseId) " +
-           "AND (:skuCode IS NULL OR a.skuCode LIKE %:skuCode%) " +
+           "AND (:skuCode IS NULL OR a.skuCode LIKE CONCAT('%', :skuCode, '%')) " +
            "AND (:startTime IS NULL OR a.resolvedAt >= :startTime) " +
            "AND (:endTime IS NULL OR a.resolvedAt <= :endTime) " +
            "ORDER BY a.resolvedAt DESC")

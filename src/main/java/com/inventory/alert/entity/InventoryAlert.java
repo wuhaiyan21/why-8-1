@@ -48,6 +48,13 @@ public class InventoryAlert {
     @Column(nullable = false)
     private AlertSeverity severity;
 
+    @jakarta.persistence.Transient
+    private String severityDesc;
+
+    public String getSeverityDesc() {
+        return severity != null ? severity.getDescription() : null;
+    }
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

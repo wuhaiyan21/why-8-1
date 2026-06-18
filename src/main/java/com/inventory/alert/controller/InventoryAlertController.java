@@ -30,7 +30,7 @@ public class InventoryAlertController {
 
     @GetMapping
     public List<InventoryAlert> findAll() {
-        return inventoryAlertService.findAll();
+        return inventoryAlertService.findUnresolvedAlerts();
     }
 
     @GetMapping("/{id}")
